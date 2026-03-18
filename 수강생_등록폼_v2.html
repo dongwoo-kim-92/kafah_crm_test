@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>수강생 등록</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f2f1ed; --surface: #fff; --border: #e2e0d6; --border2: #c8c5b8;
+  --text: #1a1917; --text2: #6b6960; --text3: #a8a59a;
+  --accent: #2457C5; --accent-bg: #EBF0FC;
+  --inq: #2457C5; --inq-bg: #EBF0FC;
+  --prog: #B45309; --prog-bg: #FEF3C7;
+  --done: #15803D; --done-bg: #DCFCE7;
+  --warn: #B45309; --warn-bg: #FEF3C7;
+  --r: 12px; --rl: 16px;
+}
+body { font-family: 'Noto Sans KR', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+
+.header {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 0 20px; height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 20;
+}
+.header-title { font-size: 16px; font-weight: 600; letter-spacing: -.3px; }
+.mode-badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+.mode-new  { background: var(--inq-bg);  color: var(--inq); }
+.mode-add  { background: var(--prog-bg); color: var(--prog); }
+
+.url-banner { background: #FFFBEB; border-bottom: 1px solid #FDE68A; padding: 10px 16px; font-size: 12px; color: #92400E; }
+.url-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.url-input { flex:1; height:32px; padding:0 10px; border:1px solid #FCD34D; border-radius:8px; font-family:inherit; font-size:12px; background:#fff; outline:none; }
+.btn-url-save { height:32px; padding:0 12px; background:var(--accent); color:#fff; border:none; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; }
+
+.container { max-width: 480px; margin: 0 auto; padding: 20px 16px; }
+
+.section { background: var(--surface); border-radius: var(--rl); border: 1px solid var(--border); padding: 20px; margin-bottom: 14px; }
+.section-title { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+.section-title::after { content:''; flex:1; height:0.5px; background:var(--border); }
+
+.field { margin-bottom: 14px; }
+.field:last-child { margin-bottom: 0; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.field-row:last-child { margin-bottom: 0; }
+
+label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 6px; }
+.required::after { content: ' *'; color: #E53E3E; }
+
+input[type=text],input[type=tel],input[type=email],input[type=date],input[type=number],select,textarea {
+  width: 100%; font-family: 'Noto Sans KR', sans-serif; font-size: 15px; color: var(--text);
+  background: var(--bg); border: 1px solid var(--border2); border-radius: var(--r);
+  padding: 0 13px; height: 48px; outline: none; transition: border-color .15s, background .15s; -webkit-appearance: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); background: var(--surface); }
+textarea { height: 88px; padding: 12px 13px; resize: none; line-height: 1.5; }
+input::placeholder, textarea::placeholder { color: var(--text3); font-size: 14px; }
+
+/* ── 동명이인 감지 영역 ── */
+.name-wrap { position: relative; }
+.name-input-row { display: flex; gap: 8px; align-items: flex-end; }
+.name-input-row input { flex: 1; }
+
+/* 감지 카드들 */
+.duplicate-area { margin-top: 10px; display: none; }
+.dup-label { font-size: 11px; font-weight: 600; color: var(--warn); margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+.dup-label::before { content:'⚠'; font-size:13px; }
+
+.dup-card {
+  background: var(--warn-bg); border: 1.5px solid #FCD34D;
+  border-radius: var(--rl); padding: 13px 14px; margin-bottom: 8px;
+  cursor: pointer; transition: border-color .15s, box-shadow .15s;
+}
+.dup-card:hover { border-color: var(--warn); box-shadow: 0 2px 8px rgba(180,83,9,.12); }
+.dup-card.selected { border-color: var(--prog); background: #fff; box-shadow: 0 0 0 2px rgba(180,83,9,.15); }
+
+.dup-card-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.dup-av { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex-shrink: 0; background: #FEF3C7; color: #B45309; }
+.dup-name { font-size: 14px; font-weight: 600; }
+.dup-info { font-size: 12px; color: var(--text2); margin-top: 1px; }
+.dup-courses { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.dup-tag { font-size: 11px; padding: 2px 8px; border-radius: 20px; background: #fff; color: var(--prog); border: 1px solid #FCD34D; }
+.dup-tag-empty { color: var(--text3); border-color: var(--border); }
+.dup-stage { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 20px; }
+.ds-inq  { background: var(--inq-bg);  color: var(--inq);  }
+.ds-prog { background: var(--prog-bg); color: var(--prog); }
+.ds-done { background: var(--done-bg); color: var(--done); }
+
+.dup-action-row { display: flex; gap: 8px; }
+.btn-select-dup {
+  flex: 1; height: 36px; border-radius: var(--r);
+  background: var(--prog); color: #fff;
+  border: none; font-family: inherit; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: opacity .13s;
+}
+.btn-select-dup:hover { opacity: .88; }
+.btn-ignore-dup {
+  height: 36px; padding: 0 14px; border-radius: var(--r);
+  background: transparent; color: var(--text2);
+  border: 1px solid var(--border2); font-family: inherit; font-size: 13px;
+  cursor: pointer;
+}
+
+/* 선택된 기존 수강생 배너 */
+.selected-existing {
+  display: none;
+  background: var(--prog-bg); border: 1.5px solid var(--prog);
+  border-radius: var(--rl); padding: 14px 16px; margin-bottom: 14px;
+  align-items: center; gap: 12px;
+}
+.se-av { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; background: #fff; color: var(--prog); flex-shrink: 0; }
+.se-info { flex: 1; }
+.se-name { font-size: 14px; font-weight: 600; color: var(--text); }
+.se-sub  { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.btn-se-cancel { height: 30px; padding: 0 12px; border: 1px solid var(--prog); color: var(--prog); border-radius: 20px; background: transparent; font-family: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+
+/* 누적 교육 이력 표시 */
+.existing-courses { margin-bottom: 12px; }
+.ec-title { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+.ec-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--bg); border-radius: var(--r); margin-bottom: 5px; border: 1px solid var(--border); }
+.ec-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--done); flex-shrink: 0; }
+.ec-name { font-size: 13px; font-weight: 500; flex: 1; }
+.ec-date { font-size: 11px; color: var(--text3); }
+.ec-sessions { font-size: 11px; color: var(--text3); }
+.new-course-divider { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.nc-line { flex: 1; height: 1px; background: var(--border); }
+.nc-label { font-size: 11px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+
+/* stage selector */
+.stage-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.stage-opt { border: 1.5px solid var(--border2); border-radius: var(--r); padding: 10px 6px; text-align: center; cursor: pointer; transition: all .15s; background: var(--bg); }
+.stage-opt .s-dot { width:8px; height:8px; border-radius:50%; margin:0 auto 6px; background:var(--text3); }
+.stage-opt .s-label { font-size:13px; font-weight:500; color:var(--text2); }
+.stage-opt .s-sub   { font-size:10px; color:var(--text3); margin-top:2px; }
+.stage-opt.sel-inq  { border-color:var(--inq);  background:var(--inq-bg);  }
+.stage-opt.sel-inq  .s-dot   { background:var(--inq); }
+.stage-opt.sel-inq  .s-label { color:var(--inq); }
+.stage-opt.sel-prog { border-color:var(--prog); background:var(--prog-bg); }
+.stage-opt.sel-prog .s-dot   { background:var(--prog); }
+.stage-opt.sel-prog .s-label { color:var(--prog); }
+.stage-opt.sel-done { border-color:var(--done); background:var(--done-bg); }
+.stage-opt.sel-done .s-dot   { background:var(--done); }
+.stage-opt.sel-done .s-label { color:var(--done); }
+
+/* chips */
+.chip-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip { height:34px; padding:0 14px; border-radius:20px; border:1.5px solid var(--border2); background:var(--bg); font-family:'Noto Sans KR',sans-serif; font-size:13px; color:var(--text2); cursor:pointer; transition:all .13s; font-weight:500; }
+.chip.active { background:var(--accent-bg); border-color:var(--accent); color:var(--accent); }
+
+/* course items */
+.course-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.course-item { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r); padding: 12px 13px; }
+.course-item-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.course-name-input { grid-column: 1/-1; height: 40px !important; font-size: 14px !important; background: var(--surface) !important; }
+.course-item-fields input { height: 38px; font-size: 13px; background: var(--surface); }
+.course-item-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.course-item-label { font-size: 11px; font-weight: 600; color: var(--accent); }
+.btn-rm-course { width:28px; height:28px; border:none; background:none; color:var(--text3); font-size:15px; cursor:pointer; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+.btn-rm-course:hover { background:#fee2e2; color:#b91c1c; }
+
+.btn-add-course { width:100%; height:42px; border:1.5px dashed var(--border2); border-radius:var(--r); background:transparent; color:var(--text3); font-family:'Noto Sans KR',sans-serif; font-size:13px; cursor:pointer; transition:all .13s; display:flex; align-items:center; justify-content:center; gap:6px; }
+.btn-add-course:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-bg); }
+
+/* submit */
+.submit-wrap { padding: 0 16px; }
+.btn-submit { width:100%; height:54px; background:var(--accent); color:#fff; border:none; border-radius:var(--rl); font-family:'Noto Sans KR',sans-serif; font-size:16px; font-weight:600; cursor:pointer; transition:opacity .15s,transform .1s; letter-spacing:-.2px; }
+.btn-submit:hover  { opacity:.9; }
+.btn-submit:active { transform:scale(.98); }
+.btn-submit:disabled { opacity:.5; cursor:not-allowed; }
+.btn-submit.mode-add { background: var(--prog); }
+
+/* success */
+.success-screen { display:none; flex-direction:column; align-items:center; justify-content:center; min-height:60vh; text-align:center; padding:40px 20px; }
+.success-icon { width:72px; height:72px; background:var(--done-bg); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:32px; margin-bottom:20px; }
+.success-title { font-size:20px; font-weight:600; margin-bottom:8px; }
+.success-sub   { font-size:14px; color:var(--text2); line-height:1.7; margin-bottom:28px; }
+.btn-again { height:48px; padding:0 28px; background:var(--accent); color:#fff; border:none; border-radius:var(--rl); font-family:'Noto Sans KR',sans-serif; font-size:15px; font-weight:600; cursor:pointer; }
+
+/* loading spinner inline */
+.searching { font-size:11px; color:var(--text3); margin-top:6px; display:none; }
+</style>
+</head>
+<body>
+
+<div class="url-banner" id="urlBanner">
+  ⚙ Apps Script URL 설정 (처음 한 번만)
+  <div class="url-row">
+    <input class="url-input" type="url" id="urlInput" placeholder="https://script.google.com/macros/s/.../exec">
+    <button class="btn-url-save" onclick="saveUrl()">저장</button>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-title">📋 수강생 등록</div>
+  <span class="mode-badge mode-new" id="modeBadge">신규 등록</span>
+</div>
+
+<!-- 기존 수강생 선택됨 배너 -->
+<div class="selected-existing" id="selectedExisting">
+  <div class="se-av" id="seAv"></div>
+  <div class="se-info">
+    <div class="se-name" id="seName"></div>
+    <div class="se-sub" id="seSub"></div>
+  </div>
+  <button class="btn-se-cancel" onclick="cancelExisting()">✕ 선택 취소</button>
+</div>
+
+<div id="formArea">
+  <div class="container">
+
+    <!-- 이름 + 동명이인 감지 -->
+    <div class="section">
+      <div class="section-title">기본 정보</div>
+      <div class="field name-wrap">
+        <label class="required">이름</label>
+        <input type="text" id="f_name" placeholder="홍길동" autocomplete="off"
+          oninput="onNameInput()" onfocus="onNameInput()">
+        <div class="searching" id="searchingMsg">🔍 DB에서 검색 중...</div>
+        <div class="duplicate-area" id="dupArea">
+          <div class="dup-label" id="dupLabel"></div>
+          <div id="dupCards"></div>
+        </div>
+      </div>
+
+      <!-- 신규일 때만 보이는 필드들 -->
+      <div id="newOnlyFields">
+        <div class="field">
+          <label class="required">연락처</label>
+          <input type="tel" id="f_phone" placeholder="010-0000-0000">
+        </div>
+        <div class="field-row">
+          <div><label>생년월일</label><input type="date" id="f_birth"></div>
+          <div><label>지역</label><input type="text" id="f_region" placeholder="서울 강남구"></div>
+        </div>
+        <div class="field">
+          <label>이메일</label>
+          <input type="email" id="f_email" placeholder="example@email.com">
+        </div>
+      </div>
+    </div>
+
+    <!-- 단계 -->
+    <div class="section" id="stageSection">
+      <div class="section-title">현재 단계</div>
+      <div class="stage-grid">
+        <div class="stage-opt sel-inq" onclick="selectStage('inquiry',this)">
+          <div class="s-dot"></div><div class="s-label">문의</div><div class="s-sub">상담 중</div>
+        </div>
+        <div class="stage-opt" onclick="selectStage('progress',this)">
+          <div class="s-dot"></div><div class="s-label">진행</div><div class="s-sub">수강 중</div>
+        </div>
+        <div class="stage-opt" onclick="selectStage('done',this)">
+          <div class="s-dot"></div><div class="s-label">완료</div><div class="s-sub">수료</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 유입경로 (신규만) -->
+    <div class="section" id="sourceSection">
+      <div class="section-title">유입 경로</div>
+      <div class="chip-row" id="sourceChips">
+        <button class="chip" onclick="selectSource(this,'SNS')">SNS</button>
+        <button class="chip" onclick="selectSource(this,'검색')">검색</button>
+        <button class="chip" onclick="selectSource(this,'지인 추천')">지인 추천</button>
+        <button class="chip" onclick="selectSource(this,'블로그')">블로그</button>
+        <button class="chip" onclick="selectSource(this,'광고')">광고</button>
+        <button class="chip" onclick="selectSource(this,'기타')">기타</button>
+      </div>
+    </div>
+
+    <!-- 담당 강사 -->
+    <div class="section">
+      <div class="section-title">담당 강사</div>
+      <input type="text" id="f_instructor" placeholder="담당 강사 이름">
+    </div>
+
+    <!-- 교육 과목 -->
+    <div class="section">
+      <div class="section-title">교육 과목</div>
+
+      <!-- 기존 수강생일 때: 누적 이력 표시 -->
+      <div class="existing-courses" id="existingCourses" style="display:none;">
+        <div class="ec-title">📚 기존 수강 이력</div>
+        <div id="ecList"></div>
+        <div class="new-course-divider">
+          <div class="nc-line"></div>
+          <div class="nc-label">+ 새 교육 추가</div>
+          <div class="nc-line"></div>
+        </div>
+      </div>
+
+      <div class="course-list" id="courseList"></div>
+      <button class="btn-add-course" onclick="addCourse()">+ 과목 추가</button>
+    </div>
+
+    <!-- 결제 -->
+    <div class="section">
+      <div class="section-title">결제 정보</div>
+      <div class="field-row">
+        <div><label>견적 금액</label><input type="text" id="f_estimate" placeholder="300000"></div>
+        <div><label>결제 금액</label><input type="text" id="f_paid" placeholder="300000"></div>
+      </div>
+      <div class="field">
+        <label>결제 방법</label>
+        <div class="chip-row" id="payChips">
+          <button class="chip" onclick="selectPay(this,'카드')">카드</button>
+          <button class="chip" onclick="selectPay(this,'계좌이체')">계좌이체</button>
+          <button class="chip" onclick="selectPay(this,'현금')">현금</button>
+          <button class="chip" onclick="selectPay(this,'분할납부')">분할납부</button>
+          <button class="chip" onclick="selectPay(this,'미결제')">미결제</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 메모 -->
+    <div class="section">
+      <div class="section-title">메모 / 특이사항</div>
+      <textarea id="f_memo" placeholder="수강 목적, 요청사항, 특이사항 등"></textarea>
+    </div>
+
+  </div>
+
+  <div class="submit-wrap">
+    <button class="btn-submit" id="submitBtn" onclick="submitForm()">수강생 등록하기</button>
+  </div>
+</div>
+
+<!-- Success -->
+<div class="success-screen" id="successScreen">
+  <div class="success-icon" id="successIcon">✓</div>
+  <div class="success-title" id="successTitle">등록 완료!</div>
+  <div class="success-sub" id="successMsg"></div>
+  <button class="btn-again" onclick="resetForm()">+ 다음 수강생 등록</button>
+</div>
+
+<script>
+const SCRIPT_URL_KEY = 'crm_input_url';
+const fmtD = d => { if(!d) return ''; const p=String(d).split('-'); return p.length===3?p[0]+'.'+p[1]+'.'+p[2]:d; };
+const age  = b => { if(!b) return ''; return Math.floor((Date.now()-new Date(b))/3.15576e10)+'세'; };
+
+let selectedStage   = 'inquiry';
+let selectedSource  = '';
+let selectedPay     = '';
+let courseCount     = 0;
+let existingClient  = null; // 선택된 기존 수강생
+let allClients      = [];   // 전체 DB 캐시
+let searchTimer     = null;
+
+// ── URL 초기화 ──
+window.onload = () => {
+  const saved = localStorage.getItem(SCRIPT_URL_KEY);
+  if (saved) {
+    document.getElementById('urlInput').value = saved;
+    document.getElementById('urlBanner').style.display = 'none';
+    loadAllClients();
+  }
+};
+
+function saveUrl() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) { alert('URL을 입력해주세요.'); return; }
+  localStorage.setItem(SCRIPT_URL_KEY, url);
+  document.getElementById('urlBanner').style.display = 'none';
+  loadAllClients();
+}
+
+// ── DB 전체 로드 (이름 검색용) ──
+function apiGet(params) {
+  return new Promise((res, rej) => {
+    const url = localStorage.getItem(SCRIPT_URL_KEY);
+    if (!url) { rej(new Error('URL 미설정')); return; }
+    const cb = 'cb_' + Date.now();
+    const qs = Object.entries({...params, callback:cb, t:Date.now()}).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
+    window[cb] = data => { res(data); document.getElementById('js_'+cb)?.remove(); delete window[cb]; };
+    const s = document.createElement('script');
+    s.id = 'js_' + cb; s.src = url + '?' + qs; s.onerror = () => rej(new Error('fail'));
+    document.head.appendChild(s);
+    setTimeout(() => rej(new Error('timeout')), 12000);
+  });
+}
+
+async function loadAllClients() {
+  try {
+    const res = await apiGet({action:'list'});
+    if (res.ok) allClients = res.data || [];
+  } catch(e) { console.log('DB 로드 실패:', e.message); }
+}
+
+// ── 이름 입력 시 실시간 검색 ──
+function onNameInput() {
+  const val = document.getElementById('f_name').value.trim();
+  clearTimeout(searchTimer);
+  if (existingClient) return; // 이미 선택된 경우 무시
+
+  if (val.length < 1) {
+    hideDupArea(); return;
+  }
+
+  // 0.3초 디바운스
+  searchTimer = setTimeout(() => {
+    const matches = allClients.filter(c =>
+      (c.name || '').trim() === val || (c.name || '').includes(val)
+    );
+    if (matches.length > 0) showDupArea(matches);
+    else hideDupArea();
+  }, 300);
+}
+
+function showDupArea(matches) {
+  const area = document.getElementById('dupArea');
+  const label = document.getElementById('dupLabel');
+  const cards = document.getElementById('dupCards');
+
+  label.textContent = matches.length === 1
+    ? `DB에 "${matches[0].name}" 님이 이미 있어요`
+    : `DB에 동명이인이 ${matches.length}명 있어요`;
+
+  cards.innerHTML = matches.map(c => {
+    const courses = c.courses || [];
+    const stageCls = {inquiry:'ds-inq', progress:'ds-prog', done:'ds-done'}[c.stage] || 'ds-inq';
+    const stageLabel = {inquiry:'문의',progress:'진행',done:'완료'}[c.stage] || '';
+    return `<div class="dup-card" onclick="selectExisting('${c.id}')">
+      <div class="dup-card-top">
+        <div class="dup-av">${(c.name||'?').slice(0,2)}</div>
+        <div style="flex:1;">
+          <div class="dup-name">${c.name}</div>
+          <div class="dup-info">${c.phone||'연락처 없음'}${c.region?' · '+c.region:''}</div>
+        </div>
+        <span class="dup-stage ${stageCls}">${stageLabel}</span>
+      </div>
+      <div class="dup-courses">
+        ${courses.length
+          ? courses.map(t=>`<span class="dup-tag">${t.name}</span>`).join('')
+          : '<span class="dup-tag dup-tag-empty">수강 이력 없음</span>'}
+      </div>
+      <div class="dup-action-row">
+        <button class="btn-select-dup" onclick="event.stopPropagation();selectExisting('${c.id}')">
+          이 수강생에게 교육 추가하기
+        </button>
+        <button class="btn-ignore-dup" onclick="event.stopPropagation();hideDupArea()">
+          무시 (신규 등록)
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+
+  area.style.display = 'block';
+}
+
+function hideDupArea() {
+  document.getElementById('dupArea').style.display = 'none';
+}
+
+// ── 기존 수강생 선택 ──
+function selectExisting(id) {
+  const c = allClients.find(x => String(x.id) === String(id));
+  if (!c) return;
+  existingClient = c;
+
+  // 배너 표시
+  const banner = document.getElementById('selectedExisting');
+  document.getElementById('seAv').textContent = (c.name||'?').slice(0,2);
+  document.getElementById('seName').textContent = c.name;
+  document.getElementById('seSub').textContent =
+    (c.phone||'') + (c.region ? ' · '+c.region : '') +
+    (c.courses?.length ? ` · 수강 ${c.courses.length}회` : '');
+  banner.style.display = 'flex';
+
+  // 모드 변경
+  document.getElementById('modeBadge').textContent = '교육 추가';
+  document.getElementById('modeBadge').className = 'mode-badge mode-add';
+
+  // 신규 전용 필드 숨김
+  document.getElementById('newOnlyFields').style.display = 'none';
+  document.getElementById('sourceSection').style.display = 'none';
+
+  // 단계: 현재 단계로 미리 선택
+  selectedStage = c.stage || 'inquiry';
+  document.querySelectorAll('.stage-opt').forEach(e => e.className = 'stage-opt');
+  const stageMap = {inquiry:'sel-inq', progress:'sel-prog', done:'sel-done'};
+  document.querySelectorAll('.stage-opt')[['inquiry','progress','done'].indexOf(selectedStage)]?.classList.add(stageMap[selectedStage]);
+
+  // 담당 강사 자동 입력
+  if (c.instructor) document.getElementById('f_instructor').value = c.instructor;
+
+  // 기존 수강 이력 표시
+  const courses = c.courses || [];
+  document.getElementById('existingCourses').style.display = 'block';
+  document.getElementById('ecList').innerHTML = courses.length
+    ? courses.map(co => `
+        <div class="ec-item">
+          <div class="ec-dot"></div>
+          <div class="ec-name">${co.name}</div>
+          <div class="ec-date">${fmtD(co.date)}</div>
+          <div class="ec-sessions">${co.sessions?co.sessions+'회':''}</div>
+        </div>`).join('')
+    : '<div style="font-size:12px;color:var(--text3);padding:6px 0;">수강 이력 없음</div>';
+
+  // 이름 입력창 잠금
+  document.getElementById('f_name').value = c.name;
+  document.getElementById('f_name').readOnly = true;
+  document.getElementById('f_name').style.background = '#f5f5f0';
+  hideDupArea();
+
+  // 제출 버튼 변경
+  document.getElementById('submitBtn').textContent = `${c.name} 님 교육 추가하기`;
+  document.getElementById('submitBtn').classList.add('mode-add');
+
+  // 새 과목 입력란 자동 추가
+  document.getElementById('courseList').innerHTML = '';
+  courseCount = 0;
+  addCourse();
+
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function cancelExisting() {
+  existingClient = null;
+  document.getElementById('selectedExisting').style.display = 'none';
+  document.getElementById('modeBadge').textContent = '신규 등록';
+  document.getElementById('modeBadge').className = 'mode-badge mode-new';
+  document.getElementById('newOnlyFields').style.display = 'block';
+  document.getElementById('sourceSection').style.display = 'block';
+  document.getElementById('existingCourses').style.display = 'none';
+  document.getElementById('f_name').readOnly = false;
+  document.getElementById('f_name').style.background = '';
+  document.getElementById('f_name').value = '';
+  document.getElementById('f_instructor').value = '';
+  document.getElementById('courseList').innerHTML = '';
+  document.getElementById('submitBtn').textContent = '수강생 등록하기';
+  document.getElementById('submitBtn').classList.remove('mode-add');
+  courseCount = 0;
+}
+
+// ── 단계 / 칩 선택 ──
+function selectStage(val, el) {
+  selectedStage = val;
+  document.querySelectorAll('.stage-opt').forEach(e => e.className = 'stage-opt');
+  el.classList.add({inquiry:'sel-inq',progress:'sel-prog',done:'sel-done'}[val]);
+}
+function selectSource(el, val) {
+  document.getElementById('sourceChips').querySelectorAll('.chip').forEach(e=>e.classList.remove('active'));
+  if (selectedSource===val){selectedSource='';return;}
+  selectedSource=val; el.classList.add('active');
+}
+function selectPay(el, val) {
+  document.getElementById('payChips').querySelectorAll('.chip').forEach(e=>e.classList.remove('active'));
+  if (selectedPay===val){selectedPay='';return;}
+  selectedPay=val; el.classList.add('active');
+}
+
+// ── 과목 추가/삭제 ──
+function addCourse() {
+  const idx = courseCount++;
+  const list = document.getElementById('courseList');
+  const div = document.createElement('div');
+  div.className = 'course-item'; div.id = 'course_' + idx;
+  div.innerHTML = `
+    <div class="course-item-top">
+      <div class="course-item-label">과목 ${existingClient ? (existingClient.courses||[]).length + document.querySelectorAll('.course-item').length : document.querySelectorAll('.course-item').length + 1}</div>
+      <button class="btn-rm-course" onclick="removeCourse(${idx})">✕</button>
+    </div>
+    <div class="course-item-fields">
+      <input class="course-name-input" type="text" placeholder="과목명 (예: 보컬 기초)" id="cn_${idx}">
+      <input type="date" id="cd_${idx}" style="height:38px;font-size:13px;background:var(--surface);">
+      <input type="number" placeholder="회차수" id="cs_${idx}" style="height:38px;font-size:13px;background:var(--surface);">
+    </div>`;
+  list.appendChild(div);
+  document.getElementById('cn_' + idx)?.focus();
+}
+function removeCourse(idx) { document.getElementById('course_' + idx)?.remove(); }
+
+function getNewCourses() {
+  return [...document.querySelectorAll('.course-item')].map(item => {
+    const id = item.id.replace('course_','');
+    const name = document.getElementById('cn_'+id)?.value.trim();
+    const date = document.getElementById('cd_'+id)?.value;
+    const sess = document.getElementById('cs_'+id)?.value;
+    return name ? {name, date:date||'', sessions:sess||''} : null;
+  }).filter(Boolean);
+}
+
+// ── 제출 ──
+async function submitForm() {
+  const name = document.getElementById('f_name').value.trim();
+  if (!name) { alert('이름을 입력해주세요.'); return; }
+
+  const newCourses = getNewCourses();
+  const btn = document.getElementById('submitBtn');
+  btn.textContent = '저장 중...'; btn.disabled = true;
+
+  try {
+    if (existingClient) {
+      // ── 기존 수강생에 교육 누적 ──
+      const merged = [...(existingClient.courses||[]), ...newCourses];
+      const record = {
+        ...existingClient,
+        courses: merged,
+        stage: selectedStage,
+        instructor: document.getElementById('f_instructor').value.trim() || existingClient.instructor,
+        paid: document.getElementById('f_paid').value.trim() || existingClient.paid,
+        estimate: document.getElementById('f_estimate').value.trim() || existingClient.estimate,
+        paymethod: selectedPay || existingClient.paymethod,
+        memo: document.getElementById('f_memo').value.trim()
+          ? (existingClient.memo ? existingClient.memo + '\n' : '') + document.getElementById('f_memo').value.trim()
+          : existingClient.memo,
+      };
+      const res = await apiGet({action:'update', data:encodeURIComponent(JSON.stringify(record))});
+      if (!res.ok) throw new Error(res.error);
+
+      document.getElementById('successIcon').textContent = '📚';
+      document.getElementById('successTitle').textContent = '교육 추가 완료!';
+      document.getElementById('successMsg').innerHTML =
+        `<strong>${name}</strong> 님의 수강 이력에<br>${newCourses.map(c=>`<strong>${c.name}</strong>`).join(', ')}이(가)<br>추가되었습니다.<br><br>총 <strong>${merged.length}개</strong> 과목 수강 중`;
+
+    } else {
+      // ── 신규 수강생 등록 ──
+      const phone = document.getElementById('f_phone').value.trim();
+      if (!phone) { alert('연락처를 입력해주세요.'); btn.textContent='수강생 등록하기'; btn.disabled=false; return; }
+      const record = {
+        name, phone,
+        birth:      document.getElementById('f_birth').value,
+        email:      document.getElementById('f_email').value.trim(),
+        region:     document.getElementById('f_region').value.trim(),
+        source:     selectedSource,
+        stage:      selectedStage,
+        instructor: document.getElementById('f_instructor').value.trim(),
+        courses:    newCourses,
+        estimate:   document.getElementById('f_estimate').value.trim(),
+        paid:       document.getElementById('f_paid').value.trim(),
+        paymethod:  selectedPay,
+        memo:       document.getElementById('f_memo').value.trim(),
+        photo:      '',
+      };
+      const res = await apiGet({action:'add', data:encodeURIComponent(JSON.stringify(record))});
+      if (!res.ok) throw new Error(res.error);
+
+      document.getElementById('successIcon').textContent = '✓';
+      document.getElementById('successTitle').textContent = '등록 완료!';
+      document.getElementById('successMsg').innerHTML = `<strong>${name}</strong> 님이<br>구글 시트에 저장되었습니다.`;
+      await loadAllClients(); // DB 캐시 갱신
+    }
+
+    document.getElementById('formArea').style.display = 'none';
+    document.getElementById('successScreen').style.display = 'flex';
+
+  } catch(e) {
+    alert('저장 실패: ' + e.message);
+    document.getElementById('urlBanner').style.display = 'block';
+  }
+
+  btn.textContent = existingClient ? `${name} 님 교육 추가하기` : '수강생 등록하기';
+  btn.disabled = false;
+}
+
+// ── 초기화 ──
+function resetForm() {
+  existingClient = null; selectedStage='inquiry'; selectedSource=''; selectedPay=''; courseCount=0;
+  ['f_name','f_phone','f_birth','f_email','f_region','f_instructor','f_estimate','f_paid','f_memo'].forEach(id=>{
+    const el=document.getElementById(id); if(el){el.value=''; el.readOnly=false; el.style.background='';}
+  });
+  document.getElementById('courseList').innerHTML='';
+  document.getElementById('selectedExisting').style.display='none';
+  document.getElementById('modeBadge').textContent='신규 등록';
+  document.getElementById('modeBadge').className='mode-badge mode-new';
+  document.getElementById('newOnlyFields').style.display='block';
+  document.getElementById('sourceSection').style.display='block';
+  document.getElementById('existingCourses').style.display='none';
+  document.getElementById('submitBtn').textContent='수강생 등록하기';
+  document.getElementById('submitBtn').classList.remove('mode-add');
+  document.querySelectorAll('.stage-opt').forEach(e=>e.className='stage-opt');
+  document.querySelectorAll('.stage-opt')[0].classList.add('sel-inq');
+  document.querySelectorAll('.chip').forEach(e=>e.classList.remove('active'));
+  hideDupArea();
+  document.getElementById('formArea').style.display='block';
+  document.getElementById('successScreen').style.display='none';
+  window.scrollTo(0,0);
+}
+</script>
+</body>
+</html>

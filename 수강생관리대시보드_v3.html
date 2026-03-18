@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수강생 관리</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f5f4f0; --surface: #fff; --surface2: #f0efe9;
+  --border: #e4e2d8; --border2: #ccc9ba;
+  --text: #1a1917; --text2: #6b6960; --text3: #a8a59a;
+  --inq: #2457C5; --inq-bg: #EBF0FC;
+  --prog: #B45309; --prog-bg: #FEF3C7;
+  --done: #15803D; --done-bg: #DCFCE7;
+  --accent: #2457C5;
+  --r: 10px; --rl: 14px;
+}
+body { font-family: 'Noto Sans KR', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+/* ── Navbar ── */
+.navbar {
+  height: 52px; background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 18px; flex-shrink: 0; z-index: 20;
+}
+.nav-left { display: flex; align-items: center; gap: 12px; }
+.nav-logo { font-size: 15px; font-weight: 600; letter-spacing: -.3px; }
+.conn-badge { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 20px; }
+.badge-ok  { background: #DCFCE7; color: #15803D; }
+.badge-no  { background: #FEF3C7; color: #B45309; }
+.badge-err { background: #FEE2E2; color: #B91C1C; }
+.nav-right { display: flex; align-items: center; gap: 8px; }
+.nav-sync { font-size: 11px; color: var(--text3); }
+
+/* ── Setup ── */
+.setup-bar {
+  background: #FFFBEB; border-bottom: 1px solid #FDE68A;
+  padding: 8px 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  font-size: 12px; color: #92400E; flex-shrink: 0;
+}
+.setup-bar input { flex:1; min-width:260px; height:30px; padding:0 10px; border:1px solid #FCD34D; border-radius:var(--r); font-family:inherit; font-size:12px; background:#fff; outline:none; }
+.btn-connect { height:30px; padding:0 12px; background:var(--accent); color:#fff; border:none; border-radius:var(--r); font-family:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+
+/* ── Toolbar ── */
+.toolbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 0 18px; height: 48px; display: flex; align-items: center; gap: 10px;
+  flex-shrink: 0; flex-wrap: wrap;
+}
+.tb-search { height: 32px; padding: 0 10px; border: 1px solid var(--border2); border-radius: var(--r); font-family: inherit; font-size: 13px; width: 180px; background: var(--surface2); outline: none; }
+.tb-search:focus { border-color: var(--accent); background: var(--surface); }
+.tb-select { height: 32px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--r); font-family: inherit; font-size: 12px; background: var(--surface); outline: none; cursor: pointer; }
+.tb-sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
+
+/* 날짜 필터 탭 */
+.date-tabs { display: flex; gap: 4px; }
+.date-tab {
+  height: 30px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 20px;
+  background: transparent; font-family: inherit; font-size: 12px;
+  color: var(--text2); cursor: pointer; transition: all .13s; white-space: nowrap;
+}
+.date-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.date-range { display: flex; align-items: center; gap: 6px; }
+.date-range input { height: 30px; padding: 0 8px; border: 1px solid var(--border2); border-radius: var(--r); font-family: inherit; font-size: 12px; background: var(--surface2); outline: none; width: 130px; }
+.date-range input:focus { border-color: var(--accent); }
+.tb-right { margin-left: auto; display: flex; gap: 6px; }
+.btn { height: 32px; padding: 0 12px; border: 1px solid var(--border2); border-radius: var(--r); font-family: inherit; font-size: 12px; cursor: pointer; background: transparent; color: var(--text); transition: background .13s; }
+.btn:hover { background: var(--surface2); }
+.btn-add { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+.btn-add:hover { opacity: .88; background: var(--accent); }
+
+/* ── Main layout ── */
+.main { display: grid; grid-template-columns: 1fr 300px; flex: 1; overflow: hidden; }
+
+/* ── Kanban ── */
+.kanban-area { overflow: hidden; display: flex; flex-direction: column; }
+.kanban-scroll { flex: 1; overflow-y: auto; padding: 16px; }
+.kanban { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; height: 100%; }
+
+.col { display: flex; flex-direction: column; min-height: 0; }
+.col-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-shrink: 0; }
+.col-title { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; }
+.col-dot { width: 7px; height: 7px; border-radius: 50%; }
+.col-cnt { font-size: 11px; padding: 1px 8px; border-radius: 20px; background: var(--surface2); color: var(--text3); font-weight: 500; }
+
+.col-body {
+  flex: 1; overflow-y: auto;
+  border-radius: var(--rl);
+  padding: 6px;
+  min-height: 120px;
+  transition: background .15s;
+}
+.col-body.drag-over { background: rgba(36,87,197,.06); outline: 2px dashed rgba(36,87,197,.3); outline-offset: -2px; }
+
+/* ── Cards ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--rl);
+  padding: 13px;
+  margin-bottom: 9px;
+  cursor: grab;
+  transition: border-color .13s, box-shadow .13s, transform .13s, opacity .13s;
+  user-select: none;
+}
+.card:hover { border-color: var(--border2); box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+.card.sel { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(36,87,197,.12); }
+.card.dragging { opacity: .45; transform: scale(.97); cursor: grabbing; }
+.card.drag-ghost { opacity: 0; }
+
+.card-top { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+.av { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+.av0{background:#EBF0FC;color:#2457C5;} .av1{background:#FEF3C7;color:#B45309;}
+.av2{background:#DCFCE7;color:#15803D;} .av3{background:#FCE7F3;color:#9D174D;}
+.av4{background:#EDE9FE;color:#5B21B6;} .av5{background:#CCFBF1;color:#0F766E;}
+.cname { font-size: 13px; font-weight: 600; }
+.cage  { font-size: 11px; color: var(--text2); margin-top: 1px; }
+.tags  { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.tag   { font-size: 11px; padding: 2px 7px; border-radius: 20px; background: var(--inq-bg); color: var(--inq); }
+.tag-empty { background: var(--surface2); color: var(--text3); }
+.card-foot { display: flex; justify-content: space-between; align-items: center; }
+.card-date { font-size: 11px; color: var(--text3); }
+.card-amt  { font-size: 12px; font-weight: 600; }
+.empty-col { text-align: center; padding: 24px 10px; border: 1.5px dashed var(--border2); border-radius: var(--rl); font-size: 12px; color: var(--text3); margin: 4px; }
+
+/* drag-over indicator line */
+.drop-indicator { height: 3px; background: var(--accent); border-radius: 2px; margin: 4px 0; display: none; }
+.drop-indicator.show { display: block; }
+
+/* ── Detail panel ── */
+.detail-wrap { border-left: 1px solid var(--border); overflow-y: auto; background: var(--surface); }
+.detail { padding: 18px; }
+.no-sel { display: flex; align-items: center; justify-content: center; height: 200px; font-size: 13px; color: var(--text3); text-align: center; line-height: 1.7; }
+.det-head { display: flex; align-items: center; gap: 11px; padding-bottom: 13px; border-bottom: 1px solid var(--border); margin-bottom: 2px; }
+.det-av { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; flex-shrink: 0; }
+.det-name { font-size: 15px; font-weight: 600; }
+.det-sub  { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.sbadge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; margin-left: auto; flex-shrink: 0; }
+.sb-inq{background:var(--inq-bg);color:var(--inq);} .sb-prog{background:var(--prog-bg);color:var(--prog);} .sb-done{background:var(--done-bg);color:var(--done);}
+.d-sec { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .07em; margin: 14px 0 7px; }
+.irow { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.irow:last-child { border-bottom: none; }
+.ik { color: var(--text2); } .iv { font-weight: 500; text-align: right; font-size: 12px; }
+.course-block { background: var(--surface2); border-radius: var(--r); padding: 9px 11px; margin-bottom: 6px; }
+.cb-name { font-size: 13px; font-weight: 600; }
+.cb-meta { font-size: 11px; color: var(--text2); margin-top: 3px; display: flex; gap: 10px; }
+.memo-box { background: var(--surface2); border-radius: var(--r); padding: 10px 12px; font-size: 13px; color: var(--text2); line-height: 1.6; white-space: pre-wrap; }
+.det-actions { display: flex; gap: 7px; margin-top: 14px; }
+.btn-edit { flex:1; border-color: var(--accent); color: var(--accent); height: 34px; }
+.btn-del  { height: 34px; border-color: #fca5a5; color: #B91C1C; }
+
+/* ── Stage change notice ── */
+.stage-toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: #1a1917; color: #fff; padding: 10px 20px; border-radius: 20px;
+  font-size: 13px; font-weight: 500; z-index: 100;
+  transition: transform .25s ease, opacity .25s;
+  opacity: 0; white-space: nowrap;
+}
+.stage-toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+/* ── Modal ── */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 100; align-items: center; justify-content: center; }
+.modal { background: var(--surface); border-radius: var(--rl); padding: 22px; width: 480px; max-width: 96vw; max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.18); }
+.modal-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+.fg { display: grid; gap: 11px; }
+.fg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fl { font-size: 12px; color: var(--text2); display: block; margin-bottom: 4px; font-weight: 500; }
+.fi { width: 100%; height: 35px; padding: 0 10px; border: 1px solid var(--border2); border-radius: var(--r); font-family: inherit; font-size: 13px; color: var(--text); background: var(--surface); outline: none; }
+.fi:focus { border-color: var(--accent); }
+textarea.fi { height: 66px; padding: 8px 10px; resize: vertical; line-height: 1.5; }
+.course-form-item { display: grid; grid-template-columns: 1fr 120px 52px 30px; gap: 6px; align-items: center; margin-bottom: 6px; }
+.rm-btn { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: var(--r); background: transparent; cursor: pointer; font-size: 13px; color: var(--text3); }
+.rm-btn:hover { background: var(--surface2); }
+.modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.btn-save { height: 35px; padding: 0 20px; background: var(--accent); color: #fff; border: none; border-radius: var(--r); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.btn-save:disabled { opacity: .5; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-left">
+    <div class="nav-logo">📚 수강생 관리</div>
+    <span class="conn-badge badge-no" id="connBadge">미연결</span>
+  </div>
+  <div class="nav-right">
+    <span class="nav-sync" id="syncTime"></span>
+  </div>
+</nav>
+
+<div class="setup-bar" id="setupBar">
+  ⚡ Apps Script URL
+  <input type="url" id="scriptUrl" placeholder="https://script.google.com/macros/s/.../exec">
+  <button class="btn-connect" onclick="connectSheet()">연결</button>
+</div>
+
+<div class="toolbar">
+  <input class="tb-search" type="text" id="searchQ" placeholder="이름·연락처 검색" oninput="renderAll()">
+  <select class="tb-select" id="fCourse" onchange="renderAll()"><option value="">전체 과목</option></select>
+  <div class="tb-sep"></div>
+
+  <!-- 날짜 필터 탭 -->
+  <div class="date-tabs">
+    <button class="date-tab active" onclick="setDateFilter('all', this)">전체</button>
+    <button class="date-tab" onclick="setDateFilter('today', this)">오늘</button>
+    <button class="date-tab" onclick="setDateFilter('week', this)">이번 주</button>
+    <button class="date-tab" onclick="setDateFilter('month', this)">이번 달</button>
+    <button class="date-tab" onclick="setDateFilter('custom', this)">직접 선택</button>
+  </div>
+  <div class="date-range" id="customRange" style="display:none;">
+    <input type="date" id="dateFrom" onchange="renderAll()">
+    <span style="font-size:12px;color:var(--text3);">~</span>
+    <input type="date" id="dateTo" onchange="renderAll()">
+  </div>
+
+  <div class="tb-right">
+    <button class="btn" onclick="refreshData()">↻ 새로고침</button>
+    <button class="btn btn-add" onclick="openAdd()">+ 수강생 추가</button>
+  </div>
+</div>
+
+<div class="main" id="mainArea" style="display:none;">
+  <div class="kanban-area">
+    <div class="kanban-scroll">
+      <div class="kanban" id="kanban"></div>
+    </div>
+  </div>
+  <div class="detail-wrap">
+    <div class="detail" id="detail">
+      <div class="no-sel">← 카드를 클릭하면<br>상세 정보가 표시됩니다<br><br><span style="font-size:11px;color:var(--text3);">드래그로 단계를 변경할 수 있어요</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="stage-toast" id="toast"></div>
+
+<!-- Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-title" id="mTitle">수강생 추가</div>
+    <div class="fg">
+      <div class="fg2">
+        <div><label class="fl">이름 *</label><input class="fi" type="text" id="m_name" placeholder="홍길동"></div>
+        <div><label class="fl">생년월일</label><input class="fi" type="date" id="m_birth"></div>
+      </div>
+      <div class="fg2">
+        <div><label class="fl">연락처</label><input class="fi" type="text" id="m_phone" placeholder="010-0000-0000"></div>
+        <div><label class="fl">이메일</label><input class="fi" type="email" id="m_email"></div>
+      </div>
+      <div class="fg2">
+        <div><label class="fl">지역</label><input class="fi" type="text" id="m_region"></div>
+        <div><label class="fl">유입 경로</label>
+          <select class="fi" id="m_source"><option value="">선택</option><option>SNS</option><option>검색</option><option>지인 추천</option><option>블로그</option><option>광고</option><option>기타</option></select>
+        </div>
+      </div>
+      <div class="fg2">
+        <div><label class="fl">단계</label>
+          <select class="fi" id="m_stage"><option value="inquiry">문의</option><option value="progress">진행</option><option value="done">완료</option></select>
+        </div>
+        <div><label class="fl">담당 강사</label><input class="fi" type="text" id="m_instructor"></div>
+      </div>
+      <div>
+        <label class="fl" style="margin-bottom:8px;">교육 이력</label>
+        <div id="courseList"></div>
+        <button class="btn" onclick="addCourseRow()" style="font-size:12px;height:28px;margin-top:3px;">+ 과목 추가</button>
+      </div>
+      <div class="fg2">
+        <div><label class="fl">견적 금액</label><input class="fi" type="text" id="m_estimate" placeholder="300000"></div>
+        <div><label class="fl">결제 금액</label><input class="fi" type="text" id="m_paid" placeholder="300000"></div>
+      </div>
+      <div class="fg2">
+        <div><label class="fl">결제 방법</label>
+          <select class="fi" id="m_paymethod"><option value="">선택</option><option>카드</option><option>계좌이체</option><option>현금</option><option>분할납부</option><option>미결제</option></select>
+        </div>
+        <div></div>
+      </div>
+      <div><label class="fl">메모</label><textarea class="fi" id="m_memo"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">취소</button>
+      <button class="btn-save" id="saveBtn" onclick="saveModal()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const AV = ['av0','av1','av2','av3','av4','av5'];
+const STAGES = [
+  {key:'inquiry', label:'문의 단계', color:'#2457C5', badge:'sb-inq'},
+  {key:'progress',label:'진행 단계', color:'#B45309', badge:'sb-prog'},
+  {key:'done',    label:'완료 단계', color:'#15803D', badge:'sb-done'},
+];
+const STAGE_LABEL = {inquiry:'문의',progress:'진행',done:'완료'};
+
+const fmtD = d => { if(!d) return '-'; const p=String(d).split('-'); return p.length===3?p[0]+'.'+p[1]+'.'+p[2]:d; };
+const age  = b => { if(!b) return ''; return Math.floor((Date.now()-new Date(b))/3.15576e10)+'세'; };
+const numFmt = v => v ? Number(String(v).replace(/,/g,''))||0 : 0;
+const moneyDisp = v => { const n=numFmt(v); return n?n.toLocaleString()+'원':'-'; };
+const nowStr = () => { const d=new Date(); return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'); };
+const todayStr = () => new Date().toISOString().split('T')[0];
+const weekStart = () => { const d=new Date(); d.setDate(d.getDate()-d.getDay()); return d.toISOString().split('T')[0]; };
+const monthStart = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'; };
+
+let SCRIPT_URL = '';
+let db = [];
+let selId = null;
+let editId = null;
+let modalCourses = [];
+let stageFilter = '';
+let dateFilter = 'all';
+let dragSrcId = null;
+
+// ── Init ──
+window.onload = () => {
+  const saved = localStorage.getItem('crm_script_url');
+  if (saved) { document.getElementById('scriptUrl').value = saved; SCRIPT_URL = saved; connectSheet(); }
+};
+
+async function connectSheet() {
+  const url = document.getElementById('scriptUrl').value.trim();
+  if (!url) return;
+  SCRIPT_URL = url;
+  localStorage.setItem('crm_script_url', url);
+  await refreshData();
+}
+
+async function refreshData() {
+  if (!SCRIPT_URL) return;
+  setBadge('no','연결 중...');
+  try {
+    const data = await apiGet({action:'list'});
+    if (data.ok) {
+      db = data.data || [];
+      setBadge('ok','구글 시트 연결됨');
+      document.getElementById('setupBar').style.display = 'none';
+      document.getElementById('mainArea').style.display = 'grid';
+      document.getElementById('syncTime').textContent = nowStr()+' 동기화';
+      renderAll();
+    } else { setBadge('err', data.error); }
+  } catch(e) { setBadge('err','연결 실패'); }
+}
+
+function setBadge(s,t) {
+  const b=document.getElementById('connBadge');
+  b.className='conn-badge badge-'+s; b.textContent=t;
+}
+
+function apiGet(params) {
+  return new Promise((res,rej) => {
+    const cb='cb_'+Date.now();
+    const qs=Object.entries({...params,callback:cb,t:Date.now()}).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
+    window[cb]=data=>{res(data);document.getElementById('js_'+cb)?.remove();delete window[cb];};
+    const s=document.createElement('script');
+    s.id='js_'+cb; s.src=SCRIPT_URL+'?'+qs; s.onerror=()=>rej(new Error('fail'));
+    document.head.appendChild(s);
+    setTimeout(()=>rej(new Error('timeout')),12000);
+  });
+}
+
+// ── Date filter ──
+function setDateFilter(val, el) {
+  dateFilter = val;
+  document.querySelectorAll('.date-tab').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('customRange').style.display = val==='custom'?'flex':'none';
+  renderAll();
+}
+
+function passesDateFilter(c) {
+  if (dateFilter === 'all') return true;
+  const courses = c.courses || [];
+  const dates = courses.map(x=>x.date).filter(Boolean);
+  if (!dates.length) return dateFilter === 'all';
+  const latest = dates.sort().reverse()[0];
+  const today = todayStr();
+  if (dateFilter === 'today')  return latest === today;
+  if (dateFilter === 'week')   return latest >= weekStart();
+  if (dateFilter === 'month')  return latest >= monthStart();
+  if (dateFilter === 'custom') {
+    const from = document.getElementById('dateFrom').value;
+    const to   = document.getElementById('dateTo').value;
+    if (from && latest < from) return false;
+    if (to   && latest > to)   return false;
+    return true;
+  }
+  return true;
+}
+
+function allCourseNames() {
+  const s=new Set(); db.forEach(c=>(c.courses||[]).forEach(x=>s.add(x.name))); return[...s];
+}
+
+function filtered() {
+  const q  = (document.getElementById('searchQ')?.value||'').toLowerCase();
+  const fc = document.getElementById('fCourse')?.value||'';
+  return db.filter(c => {
+    const mq = !q||(c.name||'').toLowerCase().includes(q)||(c.phone||'').includes(q);
+    const mc = !fc||(c.courses||[]).some(x=>x.name===fc);
+    return mq && mc && passesDateFilter(c);
+  });
+}
+
+function renderCourseFilter() {
+  const sel=document.getElementById('fCourse'), prev=sel.value;
+  sel.innerHTML='<option value="">전체 과목</option>'+allCourseNames().map(c=>`<option${prev===c?' selected':''}>${c}</option>`).join('');
+}
+
+// ── Kanban render ──
+function renderKanban() {
+  const fc = filtered();
+  document.getElementById('kanban').innerHTML = STAGES.map(s => {
+    const items = fc.filter(c=>c.stage===s.key);
+    const cards = !items.length
+      ? `<div class="empty-col">수강생 없음<br><span style="font-size:10px;margin-top:4px;display:block;">카드를 여기로 드래그</span></div>`
+      : items.map(c => {
+          const idx=db.indexOf(c)%6;
+          const courses=c.courses||[];
+          const latestDate=courses.length?courses[courses.length-1].date:'';
+          return `<div class="card${selId===c.id?' sel':''}"
+            draggable="true"
+            data-id="${c.id}"
+            onclick="selClient('${c.id}')"
+            ondragstart="onDragStart(event,'${c.id}')"
+            ondragend="onDragEnd(event)">
+            <div class="card-top">
+              <div class="av ${AV[idx]}">${(c.name||'?').slice(0,2)}</div>
+              <div><div class="cname">${c.name||'-'}</div><div class="cage">${age(c.birth)}${c.region?' · '+c.region:''}</div></div>
+            </div>
+            <div class="tags">${courses.map(t=>`<span class="tag">${t.name}</span>`).join('')||'<span class="tag tag-empty">과목 미정</span>'}</div>
+            <div class="card-foot"><span class="card-date">${fmtD(latestDate)}</span><span class="card-amt">${moneyDisp(c.paid)}</span></div>
+          </div>`;
+        }).join('');
+    return `<div class="col">
+      <div class="col-head">
+        <div class="col-title"><span class="col-dot" style="background:${s.color}"></span>${s.label}</div>
+        <span class="col-cnt">${items.length}</span>
+      </div>
+      <div class="col-body"
+        data-stage="${s.key}"
+        ondragover="onDragOver(event)"
+        ondragleave="onDragLeave(event)"
+        ondrop="onDrop(event,'${s.key}')">
+        ${cards}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderDetail() {
+  const panel=document.getElementById('detail');
+  if (!selId) { panel.innerHTML='<div class="no-sel">← 카드를 클릭하면<br>상세 정보가 표시됩니다<br><br><span style="font-size:11px;color:var(--text3);">드래그로 단계를 변경할 수 있어요</span></div>'; return; }
+  const c=db.find(x=>String(x.id)===String(selId));
+  if (!c) { panel.innerHTML='<div class="no-sel">데이터 없음</div>'; return; }
+  const idx=db.indexOf(c)%6;
+  const sInfo=STAGES.find(s=>s.key===c.stage);
+  const courses=c.courses||[];
+  const paid=numFmt(c.paid),est=numFmt(c.estimate),remain=est-paid;
+  panel.innerHTML=`
+    <div class="det-head">
+      <div class="det-av ${AV[idx]}">${(c.name||'?').slice(0,2)}</div>
+      <div><div class="det-name">${c.name||'-'}</div><div class="det-sub">${age(c.birth)}${c.birth?' ('+c.birth+')':''}</div></div>
+      <span class="sbadge ${sInfo.badge}">${sInfo.label.replace(' 단계','')}</span>
+    </div>
+    <div class="d-sec">연락처</div>
+    <div class="irow"><span class="ik">연락처</span><span class="iv">${c.phone||'-'}</span></div>
+    <div class="irow"><span class="ik">이메일</span><span class="iv">${c.email||'-'}</span></div>
+    <div class="irow"><span class="ik">지역</span><span class="iv">${c.region||'-'}</span></div>
+    <div class="irow"><span class="ik">유입 경로</span><span class="iv">${c.source||'-'}</span></div>
+    <div class="irow"><span class="ik">담당 강사</span><span class="iv">${c.instructor||'-'}</span></div>
+    <div class="d-sec">교육 이력</div>
+    ${courses.length?courses.map(co=>`<div class="course-block"><div class="cb-name">${co.name}</div><div class="cb-meta"><span>${fmtD(co.date)}</span>${co.sessions?`<span>${co.sessions}회차</span>`:''}</div></div>`).join(''):'<div class="memo-box" style="font-size:12px;">등록된 교육 없음</div>'}
+    <div class="d-sec">결제</div>
+    <div class="irow"><span class="ik">견적</span><span class="iv">${moneyDisp(c.estimate)}</span></div>
+    <div class="irow"><span class="ik">결제</span><span class="iv">${moneyDisp(c.paid)}</span></div>
+    <div class="irow"><span class="ik">미수금</span><span class="iv" style="${remain>0?'color:var(--prog);':''}">${remain>0?remain.toLocaleString()+'원':'-'}</span></div>
+    <div class="irow"><span class="ik">결제 방법</span><span class="iv">${c.paymethod||'-'}</span></div>
+    ${c.memo?`<div class="d-sec">메모</div><div class="memo-box">${c.memo}</div>`:''}
+    <div class="det-actions">
+      <button class="btn btn-edit" onclick="openEdit('${c.id}')">수정</button>
+      <button class="btn btn-del" onclick="delClient('${c.id}')">삭제</button>
+    </div>`;
+}
+
+function renderAll() { renderCourseFilter(); renderKanban(); renderDetail(); }
+function selClient(id) { selId=id; renderAll(); }
+
+// ── Drag & Drop ──
+function onDragStart(e, id) {
+  dragSrcId = id;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', id);
+  setTimeout(() => e.target.classList.add('dragging'), 0);
+}
+
+function onDragEnd(e) {
+  e.target.classList.remove('dragging');
+  document.querySelectorAll('.col-body').forEach(el => el.classList.remove('drag-over'));
+  dragSrcId = null;
+}
+
+function onDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('.col-body').forEach(el => el.classList.remove('drag-over'));
+  e.currentTarget.classList.add('drag-over');
+}
+
+function onDragLeave(e) {
+  if (!e.currentTarget.contains(e.relatedTarget)) {
+    e.currentTarget.classList.remove('drag-over');
+  }
+}
+
+async function onDrop(e, newStage) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  const id = e.dataTransfer.getData('text/plain') || dragSrcId;
+  if (!id) return;
+  const c = db.find(x => String(x.id) === String(id));
+  if (!c || c.stage === newStage) return;
+
+  const oldStage = c.stage;
+  c.stage = newStage; // optimistic update
+  renderAll();
+  showToast(`${c.name} → ${STAGE_LABEL[newStage]} 단계로 이동했어요`);
+
+  try {
+    const record = {...c, stage: newStage};
+    await apiGet({action:'update', data: encodeURIComponent(JSON.stringify(record))});
+    document.getElementById('syncTime').textContent = nowStr()+' 동기화';
+  } catch(err) {
+    c.stage = oldStage; // rollback
+    renderAll();
+    showToast('저장 실패 — 되돌렸습니다');
+  }
+}
+
+// ── Toast ──
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── CRUD ──
+async function delClient(id) {
+  if (!confirm('정말 삭제하시겠습니까?')) return;
+  try { await apiGet({action:'delete', id}); await refreshData(); selId=null; }
+  catch(e) { alert('삭제 실패: '+e.message); }
+}
+
+function addCourseRow(name='',date='',sessions='') {
+  const idx=modalCourses.length; modalCourses.push({name,date,sessions});
+  const list=document.getElementById('courseList');
+  const div=document.createElement('div'); div.className='course-form-item'; div.dataset.idx=idx;
+  div.innerHTML=`<input class="fi" type="text" placeholder="과목명" value="${name}" oninput="modalCourses[${idx}].name=this.value" style="height:29px;font-size:12px;">
+    <input class="fi" type="date" value="${date}" oninput="modalCourses[${idx}].date=this.value" style="height:29px;font-size:12px;">
+    <input class="fi" type="number" placeholder="회차" value="${sessions}" oninput="modalCourses[${idx}].sessions=this.value" style="height:29px;font-size:12px;">
+    <button class="rm-btn" onclick="rmCourseRow(${idx})">✕</button>`;
+  list.appendChild(div);
+}
+function rmCourseRow(idx){modalCourses[idx]=null;document.querySelector(`.course-form-item[data-idx="${idx}"]`)?.remove();}
+
+function openAdd(){
+  editId=null;modalCourses=[];
+  document.getElementById('mTitle').textContent='수강생 추가';
+  ['name','phone','email','region','instructor','estimate','paid','memo'].forEach(k=>document.getElementById('m_'+k).value='');
+  document.getElementById('m_birth').value='';
+  document.getElementById('m_stage').value='inquiry';
+  document.getElementById('m_source').value='';
+  document.getElementById('m_paymethod').value='';
+  document.getElementById('courseList').innerHTML='';
+  document.getElementById('overlay').style.display='flex';
+}
+function openEdit(id){
+  editId=id;modalCourses=[];
+  const c=db.find(x=>String(x.id)===String(id));
+  document.getElementById('mTitle').textContent='수강생 수정';
+  ['name','phone','email','region','instructor','estimate','paid','memo'].forEach(k=>document.getElementById('m_'+k).value=c[k]||'');
+  document.getElementById('m_birth').value=c.birth||'';
+  document.getElementById('m_stage').value=c.stage||'inquiry';
+  document.getElementById('m_source').value=c.source||'';
+  document.getElementById('m_paymethod').value=c.paymethod||'';
+  document.getElementById('courseList').innerHTML='';
+  (c.courses||[]).forEach(co=>addCourseRow(co.name,co.date,co.sessions));
+  document.getElementById('overlay').style.display='flex';
+}
+function closeModal(){document.getElementById('overlay').style.display='none';}
+
+async function saveModal(){
+  const name=document.getElementById('m_name').value.trim();
+  if (!name){alert('이름을 입력하세요.');return;}
+  const btn=document.getElementById('saveBtn');
+  btn.textContent='저장 중...';btn.disabled=true;
+  const record={
+    name, birth:document.getElementById('m_birth').value,
+    phone:document.getElementById('m_phone').value.trim(),
+    email:document.getElementById('m_email').value.trim(),
+    region:document.getElementById('m_region').value.trim(),
+    source:document.getElementById('m_source').value,
+    stage:document.getElementById('m_stage').value,
+    instructor:document.getElementById('m_instructor').value.trim(),
+    courses:modalCourses.filter(Boolean).filter(c=>c.name),
+    estimate:document.getElementById('m_estimate').value.trim(),
+    paid:document.getElementById('m_paid').value.trim(),
+    paymethod:document.getElementById('m_paymethod').value,
+    memo:document.getElementById('m_memo').value.trim(),
+  };
+  try {
+    if (editId){record.id=editId;await apiGet({action:'update',data:encodeURIComponent(JSON.stringify(record))});}
+    else{await apiGet({action:'add',data:encodeURIComponent(JSON.stringify(record))});}
+    await refreshData();
+    closeModal();
+    showToast(editId?'수정 완료!':'등록 완료!');
+  } catch(e){alert('저장 실패: '+e.message);}
+  btn.textContent='저장';btn.disabled=false;
+}
+
+document.getElementById('overlay').addEventListener('click',function(e){if(e.target===this)closeModal();});
+</script>
+</body>
+</html>
